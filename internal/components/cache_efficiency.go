@@ -26,8 +26,8 @@ func (c *CacheEfficiency) Name() string {
 
 // Render produces the cache efficiency string with color coding.
 func (c *CacheEfficiency) Render(in *input.StatusLineInput) string {
-	usage := in.CurrentUsage
-	totalTokens := usage.InputTokens + usage.CacheReadInputTokens + usage.CacheCreationInputTokens
+	usage := in.Usage()
+	totalTokens := usage.ContextTokens()
 
 	if totalTokens == 0 {
 		return ""

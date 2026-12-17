@@ -29,9 +29,21 @@ func (c *ContextWindow) Name() string {
 
 // Render produces the context window usage string, colored by severity.
 func (c *ContextWindow) Render(in *input.StatusLineInput) string {
+	size := in.ContextWindow.ContextWindowSize
+	// Since Claude Code v2.1.336, used_percentage measures progress toward the
+	// auto-compact window, not context_window_size, so it drives the colors but
+	// cannot be scaled by size to get tokens. Take the token count from
+	// current_usage instead.
 	pct := in.ContextWindow.UsedPercentage
+	used := float64(in.Usage().ContextTokens())
+	if pct == 0 && used > 0 && size > 0 {
+		pct = int(used * 100 / float64(size))
+	}
+	if used == 0 {
+		used = float64(pct) / 100.0 * float64(size)
+	}
 
-	if pct == 0 {
+	if pct == 0 && used == 0 {
 		return ""
 	}
 
@@ -53,9 +65,8 @@ func (c *ContextWindow) Render(in *input.StatusLineInput) string {
 	// Format with tokens if available and configured
 	tokens := ""
 	showTokens := c.config.GetBool("context_window", "show_tokens", true)
-	if showTokens && in.ContextWindow.ContextWindowSize > 0 {
-		used := float64(pct) / 100.0 * float64(in.ContextWindow.ContextWindowSize)
-		tokens = fmt.Sprintf(" (%s/%s)", formatTokens(used), formatTokens(float64(in.ContextWindow.ContextWindowSize)))
+	if showTokens && size > 0 {
+		tokens = fmt.Sprintf(" (%s/%s)", formatTokens(used), formatTokens(float64(size)))
 	}
 
 	return fmt.Sprintf("%s %s%s%s",
