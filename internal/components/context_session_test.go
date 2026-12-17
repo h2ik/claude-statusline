@@ -317,9 +317,10 @@ func TestSessionMode_Render_UnknownStyle(t *testing.T) {
 	}
 }
 
-func TestContextWindow_Render_TokensFromCurrentUsageNotPercentage(t *testing.T) {
+func TestContextWindow_Render_UsesFullWindowNotAutoCompactPercentage(t *testing.T) {
 	// Claude Code v2.1.336+ reports used_percentage against the auto-compact
-	// window (here 400K), so 62% of a 1M window must not render as 620K.
+	// window (here 400K). 250K of a 1M window must render as 25% and green,
+	// not as 62% (yellow) or 620K.
 	r := render.New(nil)
 	cfg := &config.Config{Components: make(map[string]config.ComponentConfig)}
 	c := NewContextWindow(r, cfg, icons.New("emoji"))
@@ -335,7 +336,10 @@ func TestContextWindow_Render_TokensFromCurrentUsageNotPercentage(t *testing.T) 
 		},
 	}
 	out := c.Render(in)
-	if !strings.Contains(out, "62%") || !strings.Contains(out, "250K/1M") {
-		t.Errorf("want 62%% (250K/1M), got %q", out)
+	if !strings.Contains(out, "25%") || !strings.Contains(out, "250K/1M") {
+		t.Errorf("want 25%% (250K/1M), got %q", out)
+	}
+	if !strings.Contains(out, r.Green("25%")) {
+		t.Errorf("want green at 25%% of the full window, got %q", out)
 	}
 }
