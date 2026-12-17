@@ -37,6 +37,25 @@ type ContextWindow struct {
 	UsedPercentage      int `json:"used_percentage"`
 	RemainingPercentage int `json:"remaining_percentage"`
 	ContextWindowSize   int `json:"context_window_size"`
+	// CurrentUsage is the token usage of the most recent API call. Claude Code
+	// sends it nested under context_window, and null before the first call.
+	CurrentUsage *UsageInfo `json:"current_usage"`
+}
+
+// Usage returns the most recent call's token usage, preferring the
+// context_window.current_usage field Claude Code sends and falling back to a
+// top-level current_usage for older payloads.
+func (in *StatusLineInput) Usage() UsageInfo {
+	if in.ContextWindow.CurrentUsage != nil {
+		return *in.ContextWindow.CurrentUsage
+	}
+	return in.CurrentUsage
+}
+
+// ContextTokens returns the tokens currently in the context window: the most
+// recent call's input, cache-creation and cache-read tokens.
+func (u UsageInfo) ContextTokens() int {
+	return u.InputTokens + u.CacheReadInputTokens + u.CacheCreationInputTokens
 }
 
 type CostInfo struct {

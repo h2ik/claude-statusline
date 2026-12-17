@@ -316,3 +316,26 @@ func TestSessionMode_Render_UnknownStyle(t *testing.T) {
 		t.Errorf("expected 'some-custom-style' in output, got: %s", output)
 	}
 }
+
+func TestContextWindow_Render_TokensFromCurrentUsageNotPercentage(t *testing.T) {
+	// Claude Code v2.1.336+ reports used_percentage against the auto-compact
+	// window (here 400K), so 62% of a 1M window must not render as 620K.
+	r := render.New(nil)
+	cfg := &config.Config{Components: make(map[string]config.ComponentConfig)}
+	c := NewContextWindow(r, cfg, icons.New("emoji"))
+	in := &input.StatusLineInput{
+		ContextWindow: input.ContextWindow{
+			UsedPercentage:    62,
+			ContextWindowSize: 1000000,
+			CurrentUsage: &input.UsageInfo{
+				InputTokens:              2000,
+				CacheCreationInputTokens: 8000,
+				CacheReadInputTokens:     240000,
+			},
+		},
+	}
+	out := c.Render(in)
+	if !strings.Contains(out, "62%") || !strings.Contains(out, "250K/1M") {
+		t.Errorf("want 62%% (250K/1M), got %q", out)
+	}
+}

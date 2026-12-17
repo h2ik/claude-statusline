@@ -95,3 +95,17 @@ func TestCacheEfficiency_Render_MediumEfficiency(t *testing.T) {
 		t.Errorf("expected '50%% cache' for medium efficiency, got: %s", output)
 	}
 }
+
+func TestCacheEfficiency_Render_ReadsNestedCurrentUsage(t *testing.T) {
+	// Claude Code sends current_usage under context_window.
+	r := render.New(nil)
+	c := NewCacheEfficiency(r, icons.New("emoji"))
+	in := &input.StatusLineInput{
+		ContextWindow: input.ContextWindow{
+			CurrentUsage: &input.UsageInfo{InputTokens: 1000, CacheReadInputTokens: 9000},
+		},
+	}
+	if out := c.Render(in); !strings.Contains(out, "90% cache") {
+		t.Errorf("expected '90%% cache', got: %s", out)
+	}
+}
